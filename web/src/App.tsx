@@ -35,12 +35,6 @@ function withPreliminary(block: Block, pre: Preliminary | null | undefined): Blo
   return { periods: [{ ...pre.period, preliminary: true, release: pre.release }, ...block.periods], statements }
 }
 
-/** "Q3 2026" for a quarter ending on `end` (the calendar quarter it mostly covers, as the server labels them). */
-function quarterLabel(end: string) {
-  const d = new Date(Date.parse(end) - 45 * 86400e3)
-  return `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${d.getUTCFullYear()}`
-}
-
 /** The projection formula for one row: the latest value grown at its latest rate (for a loss, the same change in dollars). */
 const project = (last: number | null, before: number | null, shares = false) =>
   last == null || before == null ? null : shares ? last : last > 0 && before > 0 ? last * (last / before) : last + (last - before)
@@ -54,9 +48,11 @@ function withQuarterProjection(block: Block): Block {
   const [cur, prev] = block.periods
   if (!cur?.q || !prev?.q || cur.fy * 4 + cur.q - (prev.fy * 4 + prev.q) !== 1) return block
   const end = new Date(Date.parse(cur.end) + 91 * 86400e3).toISOString().slice(0, 10)
+  const fy = cur.q === 4 ? cur.fy + 1 : cur.fy, q = cur.q === 4 ? 1 : cur.q + 1
+  const label = `Q${q} ${fy}` // fiscal quarter, as the server labels them
   const period = {
-    key: 'PROJQ', label: quarterLabel(end), fy: cur.q === 4 ? cur.fy + 1 : cur.fy, q: cur.q === 4 ? 1 : cur.q + 1, end, months: 3,
-    projected: { reported: [], projected: [quarterLabel(end)], from: prev.label, to: cur.label },
+    key: 'PROJQ', label, fy, q, end, months: 3,
+    projected: { reported: [], projected: [label], from: prev.label, to: cur.label },
   }
   const statements = Object.fromEntries(
     Object.entries(block.statements).map(([k, st]) => [k, {
@@ -300,7 +296,7 @@ export default function App() {
               </div>
               <p className="text-sm text-muted-foreground">
                 {t('Figures in millions of {cur}, except per-share data', { cur: currencyName(data!.currency) })}
-                {c.fiscalYearEnd && t(' · Fiscal year ends in {month}', { month: monthName(+c.fiscalYearEnd.slice(0, 2)) })}
+                {c.fiscalYearEnd && t(' · Fiscal year ends in {month}', { month: monthName((+c.fiscalYearEnd.slice(0, 2) - (+c.fiscalYearEnd.slice(3) < 10 ? 1 : 0) + 11) % 12 + 1) })}
               </p>
             </>
           ) : (

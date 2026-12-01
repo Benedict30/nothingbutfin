@@ -13,23 +13,22 @@ const { rev, cfo, eps, assets } = truth;
 const out = normalize(buildFixture());
 const Q = out.quarterly, A = out.annual;
 const row = (blk, st, key) => blk.statements[st].rows.find(r => r.key === key);
-// looked up by fiscal key (e.g. '2026Q2', 'FY2024'); labels are calendar periods
+// looked up by fiscal key (e.g. '2026Q2', 'FY2024'); labels are fiscal periods too
 const at = (blk, st, key, pkey) => row(blk, st, key).vals[blk.periods.findIndex(p => p.key === pkey)];
 
-// Calendar: fiscal keys follow the company (FY ending Jan 2025 = FY 2025);
-// labels are the calendar period each one mostly covers.
+// Calendar: fiscal keys and labels follow the company (FY ending Jan 2025 = FY 2025), as Finviz does.
 assert.deepStrictEqual(Q.periods.slice(0, 3).map(p => p.key), ['2026Q2', '2026Q1', '2025Q4']);
-assert.deepStrictEqual(Q.periods.slice(0, 3).map(p => p.label), ['Q2 2025', 'Q1 2025', 'Q4 2024']);
+assert.deepStrictEqual(Q.periods.slice(0, 3).map(p => p.label), ['Q2 2026', 'Q1 2026', 'Q4 2025']);
 assert.strictEqual(Q.periods[0].end, '2025-07-31');
 assert.deepStrictEqual(A.periods.slice(0, 4).map(p => p.key), ['PROJ', 'TTM', 'FY2025', 'FY2024']);
-assert.deepStrictEqual(A.periods.slice(2, 5).map(p => p.label), ['2024', '2023', '2022']);
+assert.deepStrictEqual(A.periods.slice(2, 5).map(p => p.label), ['2025', '2024', '2023']);
 assert.strictEqual(A.periods[2].end, '2025-01-31');
 
 // Projected year (FY2026 under way, 2 quarters in): Q1 + Q2 reported, then g = Q2 / Q1 − 1,
 // Q3 = Q2 × (1 + g), Q4 = Q3 × (1 + g); balance sheet not projected
 const q1 = rev(2026, 1), q2 = rev(2026, 2), g = q2 / q1, q3 = q2 * g, q4 = q3 * g;
 assert.ok(Math.abs(at(A, 'income', 'revenue', 'PROJ') - (q1 + q2 + q3 + q4)) < 0.01);
-assert.deepStrictEqual(A.periods[0].projected, { reported: ['Q1 2025', 'Q2 2025'], projected: ['Q3 2025', 'Q4 2025'], from: 'Q1 2025', to: 'Q2 2025' });
+assert.deepStrictEqual(A.periods[0].projected, { reported: ['Q1 2026', 'Q2 2026'], projected: ['Q3 2026', 'Q4 2026'], from: 'Q1 2026', to: 'Q2 2026' });
 assert.strictEqual(at(A, 'balance', 'assets', 'PROJ'), null);
 
 // TTM: last four quarters summed for flows, latest quarter for the balance sheet
