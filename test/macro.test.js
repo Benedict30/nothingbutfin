@@ -28,6 +28,14 @@ assert.strictEqual(at(r, 'sp500', '2026-11'), 7592.4); // the latest close, not 
 assert.strictEqual(at(r, 'fed', '2026-11'), 4.25); // a month's Fed rate is its last day's
 assert.strictEqual(at(r, 'inflation', '2026-09'), 3.12);
 assert.strictEqual(at(r, 'inflation', '2026-11'), null); // not reported yet
+// consumer spending against prices: each a year-on-year %, null until a year before is there
+const spend = assemble({ ...feeds, spendN: [['2025-09-01', 20000], ['2026-09-01', 21000]], spendR: [['2025-09-01', 17000], ['2026-09-01', 17170]], pceAll: [['2025-09-01', 125], ['2026-09-01', 128.75]] }, new Date('2026-11-13T12:00:00Z'));
+assert.strictEqual(at(spend, 'spending', '2026-09'), 5);
+assert.strictEqual(at(spend, 'volume', '2026-09'), 1);
+assert.strictEqual(at(spend, 'prices', '2026-09'), 3);
+assert.strictEqual(at(spend, 'prices', '2026-10'), null);
+assert.deepStrictEqual(spend.latest.volume, { value: 1, date: '2026-09-01' });
+assert.strictEqual(r.latest.spending, null); // without the feeds there's no line
 for (const key of ['sp500', 'yield10', 'oil']) { // the end of each daily line is the figure in `latest`
   assert.strictEqual(r.latest[key].date.slice(0, 7), '2026-11');
   assert.strictEqual(at(r, key, '2026-11'), r.latest[key].value);

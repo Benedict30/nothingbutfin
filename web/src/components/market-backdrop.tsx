@@ -10,12 +10,16 @@ interface Macro {
   yield10: (number | null)[]
   inflation: (number | null)[]
   oil: (number | null)[]
+  spending?: (number | null)[] // year-on-year %; these three are absent from a copy cached before they were added
+  volume?: (number | null)[]
+  prices?: (number | null)[]
   latest: Partial<Record<Key, { value: number; date: string } | null>>
   schedule?: { fedLast: string | null; fedNext: string | null; pceNext: string | null }
   source: string
   historySource?: string // Shiller, for the S&P 500's months before FRED's 12
 }
-type Key = 'sp500' | 'fed' | 'yield10' | 'inflation' | 'oil'
+type Key = 'sp500' | 'fed' | 'yield10' | 'inflation' | 'oil' | 'spending' | 'volume' | 'prices'
+const MONTHLY: Key[] = ['inflation', 'spending', 'volume', 'prices'] // from the monthly PCE report: shown by month, next report date
 interface Line { key: Key; name: string; color: string }
 
 const RATES: Line[] = [
@@ -24,6 +28,11 @@ const RATES: Line[] = [
   { key: 'inflation', name: 'Core inflation', color: '#f59e0b' },
 ]
 const OIL: Line[] = [{ key: 'oil', name: 'Oil (WTI)', color: '#a78bfa' }]
+const SPEND: Line[] = [
+  { key: 'spending', name: 'Spending', color: '#38bdf8' },
+  { key: 'volume', name: 'Amount bought', color: '#22c55e' },
+  { key: 'prices', name: 'Prices', color: '#f97316' },
+]
 const SP500: Line[] = [{ key: 'sp500', name: 'S&P 500', color: '#38bdf8' }]
 const pctFmt = (v: number) => v.toFixed(2) + '%'
 const usdFmt = (v: number) => '$' + v.toFixed(0)
@@ -132,13 +141,13 @@ export function MarketPage({ back }: { back: { label: string; onClick: () => voi
   const note = (k: Key, m: string) => {
     const l = d?.latest[k]
     if (k === 'fed' && sched?.fedNext) return t('Next decision {date}', { date: day(sched.fedNext) })
-    if (k === 'inflation') return sched?.pceNext ? t('{month} · next {date}', { month: month(m), date: day(sched.pceNext) }) : month(m)
+    if (MONTHLY.includes(k)) return sched?.pceNext ? t('{month} · next {date}', { month: month(m), date: day(sched.pceNext) }) : month(m)
     if (l && l.date.slice(0, 7) === m) return longDate(l.date) // the line ends at the latest day's value, not a month's average
     return t('{month} average', { month: month(m) })
   }
   const latest = (k: Key, f: (v: number) => string) => {
     const l = d?.latest[k]
-    return l ? <><span className="font-semibold text-foreground">{f(l.value)}</span> <span className="text-xs">({k === 'inflation' ? date(l.date, { month: 'short', year: 'numeric' }) : longDate(l.date)})</span></> : '—'
+    return l ? <><span className="font-semibold text-foreground">{f(l.value)}</span> <span className="text-xs">({MONTHLY.includes(k) ? date(l.date, { month: 'short', year: 'numeric' }) : longDate(l.date)})</span></> : '—'
   }
   return (
     <div className="flex flex-col gap-6">
@@ -178,6 +187,17 @@ export function MarketPage({ back }: { back: { label: string; onClick: () => voi
                 : {t("the Fed's preferred measure (PCE, excluding food and energy); its target is 2%, and above it rates tend to stay high.")}</p>
             </div>
           </section>
+          {d.spending && (
+            <section className="space-y-2 rounded-xl border bg-card p-4">
+              <h2 className="font-semibold">{t('Consumer spending vs prices, change on a year before')}</h2>
+              <LineChart d={d} lines={SPEND} fmt={pctFmt} tick={v => v + '%'} step={10} height={260} hover={hover} onHover={setHover} note={note} />
+              <div className={WHY}>
+                <p><span className="font-medium text-foreground">{t('Spending')}</span> {latest('spending', pctFmt)}: {t('what US consumers spent, in dollars.')}</p>
+                <p><span className="font-medium text-foreground">{t('Amount bought')}</span> {latest('volume', pctFmt)}: {t('the same spending with price rises taken out: how much more people actually bought.')}</p>
+                <p><span className="font-medium text-foreground">{t('Prices')}</span> {latest('prices', pctFmt)}: {t('what the same things cost (PCE prices, all items). Spending is roughly the amount bought plus prices: when spending holds up only because prices rise, consumers are pulling back.')}</p>
+              </div>
+            </section>
+          )}
           <section className="space-y-2 rounded-xl border bg-card p-4">
             <h2 className="font-semibold">{t('Oil (WTI), per barrel')}</h2>
             <LineChart d={d} lines={OIL} fmt={usdFmt} tick={v => '$' + v} height={200} hover={hover} onHover={setHover} note={note} />
