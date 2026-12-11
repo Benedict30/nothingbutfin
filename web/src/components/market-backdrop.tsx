@@ -126,7 +126,7 @@ function LineChart({ d, lines, fmt, tick, height, hover, onHover, note, step: fi
   )
 }
 
-/** The market page: the S&P 500, and the forces that move the whole market (interest rates, inflation and oil). */
+/** The market page: the S&P 500, and the forces that move the whole market (interest rates, inflation, oil and consumer spending). */
 export function MarketPage({ back }: { back: { label: string; onClick: () => void } }) {
   useLang()
   const [d, setD] = useState<Macro | null>(null)
@@ -156,7 +156,7 @@ export function MarketPage({ back }: { back: { label: string; onClick: () => voi
       </button>
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">{t('Market')}</h1>
-        <p className="mt-1 text-muted-foreground">{t('The S&P 500 and the forces that move the whole market: interest rates, inflation and oil. Monthly, last 10 years.')}</p>
+        <p className="mt-1 text-muted-foreground">{t('The S&P 500 and the forces that move the whole market: interest rates, inflation, oil and consumer spending. Monthly, last 10 years.')}</p>
       </div>
       {failed ? <p className="text-sm text-muted-foreground">{t('Could not reach the server.')}</p>
         : !d ? <div className="space-y-4"><Skeleton className="h-[300px] w-full rounded-xl" /><Skeleton className="h-[200px] w-full rounded-xl" /></div>
